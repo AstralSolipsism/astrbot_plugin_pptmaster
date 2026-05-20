@@ -1,0 +1,161 @@
+{
+  "provider_id": {
+    "description": "AstrBot chat provider ID for deck planning",
+    "type": "string",
+    "default": "",
+    "hint": "Required for the production PPT Master path; jobs fail clearly if empty.",
+    "_special": "select_provider"
+  },
+  "executor_provider_id": {
+    "description": "AstrBot chat provider ID for per-slide Executor SVG generation",
+    "type": "string",
+    "default": "",
+    "hint": "Leave empty to reuse provider_id.",
+    "_special": "select_provider"
+  },
+  "default_page_count": {
+    "description": "Default slide count",
+    "type": "int",
+    "default": 3,
+    "hint": "Used when chat or WebUI requests do not specify page_count."
+  },
+  "max_concurrent_jobs": {
+    "description": "Maximum concurrent PPT generation jobs",
+    "type": "int",
+    "default": 1,
+    "hint": "PPT generation can consume CPU, disk, tokens, and image API quota."
+  },
+  "command_timeout_seconds": {
+    "description": "PPT Master script timeout in seconds",
+    "type": "int",
+    "default": 600,
+    "hint": "Applied to finalize_svg, svg_to_pptx, quality checks, and optional image backend calls."
+  },
+  "enable_external_image_backend": {
+    "description": "Allow PPT Master external image backend for WebUI jobs without chat event",
+    "type": "bool",
+    "default": false,
+    "hint": "When false, pure WebUI image prompts degrade to manual image upload."
+  },
+  "enable_web_image_search": {
+    "description": "Allow upstream web image search for spec_lock web image resources",
+    "type": "bool",
+    "default": false,
+    "hint": "When false, web image requirements wait for manual upload instead of silently substituting images."
+  },
+  "web_image_provider": {
+    "description": "Optional upstream web image provider",
+    "type": "string",
+    "default": "",
+    "options": ["", "openverse", "wikimedia", "pexels", "pixabay"],
+    "labels": ["Default", "Openverse", "Wikimedia", "Pexels", "Pixabay"],
+    "hint": "Only used when enable_web_image_search is true."
+  },
+  "web_image_strict_no_attribution": {
+    "description": "Require no-attribution images from web search",
+    "type": "bool",
+    "default": false,
+    "hint": "If enabled and no attribution-free candidate is available, the image waits for manual upload."
+  },
+  "external_image_backend": {
+    "description": "PPT Master IMAGE_BACKEND override",
+    "type": "string",
+    "default": "",
+    "options": ["", "gemini", "openai", "minimax", "qwen", "zhipu", "volcengine"],
+    "labels": ["Disabled", "Gemini", "OpenAI compatible", "MiniMax", "Qwen", "Zhipu", "Volcengine"],
+    "hint": "Only used when enable_external_image_backend is true."
+  },
+  "resource_manifest_url": {
+    "description": "Remote resource manifest URL",
+    "type": "string",
+    "default": "",
+    "hint": "Public or presigned Minio manifest URL for optional resource packs."
+  },
+  "auto_download_resources": {
+    "description": "Deprecated auto-download switch",
+    "type": "bool",
+    "default": false,
+    "hint": "Ignored by this version: resource packs are downloaded only by explicit dashboard or command action."
+  },
+  "resource_cache_max_mb": {
+    "description": "Maximum size for a single remote resource pack in MB",
+    "type": "int",
+    "default": 512,
+    "hint": "Set to 0 to disable the per-pack cache size limit."
+  },
+  "resource_download_timeout_seconds": {
+    "description": "Remote resource download timeout in seconds",
+    "type": "int",
+    "default": 120,
+    "hint": "Used for manifest and resource pack downloads."
+  },
+  "trusted_template_roots": {
+    "description": "Additional trusted template root directories",
+    "type": "string",
+    "default": "",
+    "hint": "Semicolon-separated absolute directories allowed for explicit template_path outside the plugin/data/resource roots."
+  },
+  "annotation_patch_provider_id": {
+    "description": "AstrBot provider ID for complex SVG annotation patches",
+    "type": "string",
+    "default": "",
+    "hint": "Leave empty to reuse provider_id. Used only when annotations cannot be applied by deterministic text replacement.",
+    "_special": "select_provider"
+  },
+  "annotation_patch_max_retries": {
+    "description": "Maximum LLM retries for one SVG annotation patch",
+    "type": "int",
+    "default": 2,
+    "hint": "Each retry must return a valid patched SVG element with the same id."
+  },
+  "chart_verify_max_delta_px": {
+    "description": "Maximum allowed chart verification drift in pixels",
+    "type": "int",
+    "default": 50,
+    "hint": "verify-charts fails before export when calculator diagnostics exceed this threshold."
+  },
+  "tts_provider": {
+    "description": "Upstream notes_to_audio provider",
+    "type": "string",
+    "default": "edge",
+    "options": ["edge", "elevenlabs", "minimax", "qwen", "cosyvoice"],
+    "labels": ["Edge TTS", "ElevenLabs", "MiniMax", "Qwen", "CosyVoice"],
+    "hint": "Used by /ppt audio and the WebUI audio endpoint."
+  },
+  "tts_voice": {
+    "description": "Optional TTS voice",
+    "type": "string",
+    "default": "",
+    "hint": "Passed to notes_to_audio when configured."
+  },
+  "default_transition": {
+    "description": "Default PPT transition",
+    "type": "string",
+    "default": "",
+    "hint": "Passed to svg_to_pptx on export when non-empty."
+  },
+  "default_animation": {
+    "description": "Default PPT animation",
+    "type": "string",
+    "default": "",
+    "hint": "Passed to svg_to_pptx on export when non-empty."
+  },
+  "animation_trigger": {
+    "description": "Default animation trigger",
+    "type": "string",
+    "default": "after_previous",
+    "hint": "Used when /ppt animations creates animation_config.json."
+  },
+  "animation_duration": {
+    "description": "Default animation duration in seconds",
+    "type": "float",
+    "default": 0.5,
+    "hint": "Used when /ppt animations creates animation_config.json."
+  },
+  "use_narration_timings": {
+    "description": "Use narration timings during PPTX export",
+    "type": "bool",
+    "default": true,
+    "hint": "Enabled when audio files exist under the job audio directory."
+  }
+}

@@ -1,0 +1,22 @@
+line-length = 88
+target-version = "py310"
+extend-exclude = ["skills/ppt-master"]
+
+[lint]
+select = [
+  "F",
+  "W",
+  "E",
+  "ASYNC",
+  "C4",
+  "Q",
+  "I",
+  "UP",
+]
+ignore = [
+  "F403",
+  "F405",
+  "E501",
+  "ASYNC230",
+  "ASYNC240",
+]

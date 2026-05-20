@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="/api/plugin/page/bridge-sdk.js"></script>
+    <title>PPT Master</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        background: #f5f7fa;
+        color: #19212c;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      .subtle {
+        color: #657386;
+        font-size: 13px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+        gap: 18px;
+      }
+      section {
+        background: #ffffff;
+        border: 1px solid #d9e0ea;
+        border-radius: 8px;
+        padding: 16px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin: 12px 0 6px;
+      }
+      input,
+      textarea,
+      button,
+      select {
+        font: inherit;
+      }
+      input,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #c8d1dd;
+        border-radius: 6px;
+        padding: 10px 11px;
+        background: #fff;
+        color: #1d2733;
+      }
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        border: 1px solid #1f5eff;
+        background: #246bfe;
+        color: #fff;
+        border-radius: 6px;
+        min-height: 38px;
+        padding: 0 13px;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #fff;
+        color: #1f4fd1;
+      }
+      .jobs {
+        display: grid;
+        gap: 10px;
+      }
+      .job {
+        border: 1px solid #d9e0ea;
+        border-radius: 8px;
+        padding: 12px;
+        background: #fbfcfe;
+      }
+      .job h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      .preview-panel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 12px;
+      }
+      .slide-stage {
+        position: relative;
+        min-height: 360px;
+        overflow: auto;
+        border: 1px solid #d9e0ea;
+        border-radius: 8px;
+        background: #eef2f7;
+      }
+      .slide-stage svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .slide-stage .selected {
+        outline: 3px solid #246bfe;
+        outline-offset: 2px;
+      }
+      .selection-box {
+        position: absolute;
+        border: 1px solid #246bfe;
+        background: rgba(36, 107, 254, 0.12);
+        pointer-events: none;
+      }
+      .stack {
+        display: grid;
+        gap: 10px;
+      }
+      .confirmation,
+      .resource {
+        border: 1px solid #d9e0ea;
+        border-radius: 8px;
+        padding: 10px;
+        background: #fff;
+      }
+      .confirmation ul,
+      .resource ul {
+        margin: 8px 0;
+        padding-left: 18px;
+      }
+      .tiny {
+        font-size: 12px;
+      }
+      progress {
+        width: 100%;
+        height: 10px;
+      }
+      pre {
+        max-height: 180px;
+        overflow: auto;
+        background: #111827;
+        color: #e5e7eb;
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+      @media (max-width: 860px) {
+        main {
+          padding: 16px;
+        }
+        header,
+        .grid,
+        .preview-panel,
+        .row {
+          display: block;
+        }
+        button {
+          margin-top: 8px;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>PPT Master</h1>
+          <div id="runtime" class="subtle">Loading runtime status...</div>
+        </div>
+        <button class="secondary" id="refresh">Refresh</button>
+      </header>
+      <div class="grid">
+        <section>
+          <h2>New Deck</h2>
+          <label for="title">Title</label>
+          <input id="title" value="PPT Master Deck" />
+          <label for="prompt">Prompt or outline</label>
+          <textarea id="prompt">Create a concise three-slide presentation.</textarea>
+          <label for="source">Source file</label>
+          <input id="source" type="file" />
+          <label for="pageCount">Slides</label>
+          <input id="pageCount" type="number" min="1" max="12" value="3" />
+          <label for="templatePath">Explicit template path</label>
+          <input
+            id="templatePath"
+            placeholder="Optional: paste a concrete template directory path"
+          />
+          <div class="row" style="margin-top: 14px">
+            <button id="start">Start</button>
+            <span id="message" class="subtle"></span>
+          </div>
+        </section>
+        <section>
+          <h2>Jobs</h2>
+          <div id="jobs" class="jobs"></div>
+        </section>
+        <section>
+          <h2>Live Preview</h2>
+          <div class="row">
+            <button class="secondary" id="previewFirst">First</button>
+            <button class="secondary" id="previewPrev">Prev</button>
+            <button class="secondary" id="previewNext">Next</button>
+            <button class="secondary" id="previewLast">Last</button>
+            <button class="secondary" id="previewRefresh">Refresh</button>
+            <button class="secondary" id="previewLang">中 / EN</button>
+            <button class="secondary" id="previewExit">Exit</button>
+          </div>
+          <div class="preview-panel" style="margin-top: 12px">
+            <div>
+              <div id="previewMeta" class="subtle">Select Live Preview from a job.</div>
+              <div id="slideStage" class="slide-stage"></div>
+            </div>
+            <div class="stack">
+              <div>
+                <label for="selectedElement">Selected element</label>
+                <input id="selectedElement" readonly />
+              </div>
+              <div>
+                <label>Element attributes</label>
+                <pre id="elementAttributes">{}</pre>
+              </div>
+              <div>
+                <label for="annotationText">Annotation</label>
+                <textarea
+                  id="annotationText"
+                  placeholder="replace text: New title"
+                ></textarea>
+              </div>
+              <div class="row">
+                <button id="addAnnotation">Add annotation</button>
+                <button class="secondary" id="submitAnnotations">Submit</button>
+              </div>
+              <div id="annotationList" class="stack tiny"></div>
+            </div>
+          </div>
+        </section>
+        <section>
+          <h2>Remote Resources</h2>
+          <div class="row">
+            <button class="secondary" id="refreshResources">Refresh Manifest</button>
+            <button class="secondary" id="verifyResources">Verify Packs</button>
+            <button class="secondary" id="loadTemplates">Templates</button>
+          </div>
+          <div id="resources" class="stack" style="margin-top: 12px"></div>
+          <div id="templateList" class="stack" style="margin-top: 12px"></div>
+        </section>
+        <section>
+          <h2>Spec Viewer</h2>
+          <pre id="specViewer">Select a generated spec from a job.</pre>
+        </section>
+      </div>
+    </main>
+    <script>
+      const state = {
+        bridge: null,
+        uploadedPath: "",
+        resources: null,
+        previewJob: "",
+        previewSlides: [],
+        previewIndex: 0,
+        selectedElement: "",
+        selectedElements: [],
+        pendingAnnotations: [],
+        serverAnnotations: [],
+        previewTimer: null,
+        lang: localStorage.getItem("pptMasterLang") || "zh",
+      };
+      const $ = (id) => document.getElementById(id);
+
+      async function init() {
+        state.bridge = await window.AstrBotPluginPage.ready();
+        $("refresh").addEventListener("click", loadAll);
+        $("refreshResources").addEventListener("click", refreshResources);
+        $("verifyResources").addEventListener("click", verifyResources);
+        $("loadTemplates").addEventListener("click", loadTemplates);
+        $("start").addEventListener("click", startJob);
+        $("previewFirst").addEventListener("click", () => movePreviewTo(0));
+        $("previewPrev").addEventListener("click", () => movePreview(-1));
+        $("previewNext").addEventListener("click", () => movePreview(1));
+        $("previewLast").addEventListener("click", () =>
+          movePreviewTo(state.previewSlides.length - 1),
+        );
+        $("previewRefresh").addEventListener("click", refreshPreview);
+        $("previewExit").addEventListener("click", exitPreview);
+        $("previewLang").addEventListener("click", togglePreviewLang);
+        $("addAnnotation").addEventListener("click", addPreviewAnnotation);
+        $("submitAnnotations").addEventListener("click", submitAnnotations);
+        document.addEventListener("keydown", handlePreviewKeys);
+        await loadAll();
+      }
+
+      async function loadAll() {
+        const status = await state.bridge.apiGet("status");
+        $("runtime").textContent = status.data.runtime.ready
+          ? "Runtime ready"
+          : "Runtime incomplete";
+        state.resources = status.data.resources;
+        renderResources(state.resources);
+        const jobs = await state.bridge.apiGet("jobs");
+        renderJobs(jobs.data.jobs || []);
+      }
+
+      async function startJob() {
+        $("message").textContent = "Starting...";
+        const file = $("source").files[0];
+        let sourcePaths = [];
+        if (file) {
+          const uploaded = await state.bridge.upload("jobs/upload-source", file);
+          sourcePaths = [uploaded.data.path];
+        }
+        await state.bridge.apiPost("jobs/start", {
+          title: $("title").value,
+          prompt: $("prompt").value,
+          page_count: Number($("pageCount").value || 3),
+          template_path: $("templatePath").value,
+          source_paths: sourcePaths,
+        });
+        $("message").textContent = "Job created";
+        await loadAll();
+      }
+
+      function renderJobs(jobs) {
+        const root = $("jobs");
+        root.innerHTML = "";
+        if (!jobs.length) {
+          root.innerHTML = '<div class="subtle">No jobs yet.</div>';
+          return;
+        }
+        for (const job of jobs) {
+          const item = document.createElement("div");
+          item.className = "job";
+          const download =
+            job.result && job.result.pptx
+              ? `<button data-download="${job.job_id}">Download</button>`
+              : "";
+          const confirm =
+            job.status === "awaiting_confirmation"
+              ? `<button data-confirm="${job.job_id}">Confirm</button>`
+              : "";
+          const spec =
+            job.status === "finished" ||
+            job.status === "waiting_manual_image" ||
+            job.status === "failed"
+              ? `<button class="secondary" data-spec="${job.job_id}" data-file="design_spec">Design Spec</button>
+                 <button class="secondary" data-spec="${job.job_id}" data-file="spec_lock">Spec Lock</button>`
+              : "";
+          const resume =
+            job.status === "waiting_manual_image" || job.status === "failed"
+              ? `<button class="secondary" data-resume="${job.job_id}">Resume</button>`
+              : "";
+          const confirmations = renderConfirmations(job);
+          item.innerHTML = `
+            <h3>${escapeHtml(job.args.title || job.job_id)}</h3>
+            <div class="subtle">${job.status} - ${job.progress.label}</div>
+            <progress max="100" value="${job.progress.percent}"></progress>
+            ${confirmations}
+            <pre>${escapeHtml((job.logs || []).slice(-8).join("\\n"))}</pre>
+            <div class="row">
+              <button class="secondary" data-refresh="${job.job_id}">Inspect</button>
+              <button class="secondary" data-preview="${job.job_id}">Live Preview</button>
+              ${confirm}
+              ${resume}
+              <button class="secondary" data-annotations="${job.job_id}">Apply Annotations</button>
+              <button class="secondary" data-audio="${job.job_id}">Audio</button>
+              <button class="secondary" data-animations="${job.job_id}">Animations</button>
+              ${spec}
+              ${download}
+            </div>
+          `;
+          root.appendChild(item);
+        }
+        root.querySelectorAll("[data-download]").forEach((button) => {
+          button.addEventListener("click", () => {
+            state.bridge.download(
+              `jobs/${button.dataset.download}/download`,
+              {},
+              "presentation.pptx",
+            );
+          });
+        });
+        root.querySelectorAll("[data-confirm]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await state.bridge.apiPost(`jobs/${button.dataset.confirm}/confirm`, {
+              modifications: "",
+            });
+            await loadAll();
+          });
+        });
+        root.querySelectorAll("[data-spec]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            const response = await state.bridge.apiGet(
+              `jobs/${button.dataset.spec}/spec`,
+              { file: button.dataset.file },
+            );
+            $("specViewer").textContent = response.data.content || "";
+          });
+        });
+        root.querySelectorAll("[data-preview]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await openPreview(button.dataset.preview);
+          });
+        });
+        root.querySelectorAll("[data-resume]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await state.bridge.apiPost(`jobs/${button.dataset.resume}/resume`, {});
+            await loadAll();
+          });
+        });
+        root.querySelectorAll("[data-annotations]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await state.bridge.apiPost(
+              `jobs/${button.dataset.annotations}/apply-annotations`,
+              {},
+            );
+            await loadAll();
+          });
+        });
+        root.querySelectorAll("[data-audio]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await state.bridge.apiPost(`jobs/${button.dataset.audio}/audio`, {});
+            await loadAll();
+          });
+        });
+        root.querySelectorAll("[data-animations]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await state.bridge.apiPost(`jobs/${button.dataset.animations}/animations`, {
+              settings: {},
+            });
+            await loadAll();
+          });
+        });
+      }
+
+      async function openPreview(jobId) {
+        state.previewJob = jobId;
+        state.previewIndex = 0;
+        await refreshPreview();
+        if (state.previewTimer) clearInterval(state.previewTimer);
+        state.previewTimer = setInterval(refreshPreview, 2500);
+      }
+
+      async function refreshPreview() {
+        if (!state.previewJob) return;
+        const slides = await state.bridge.apiGet(`jobs/${state.previewJob}/slides`);
+        state.previewSlides = slides.data.slides || [];
+        if (!state.previewSlides.length) {
+          $("previewMeta").textContent = `${t("preview_empty")} · ${state.previewJob}`;
+          $("slideStage").innerHTML = "";
+          $("annotationList").innerHTML = "";
+          return;
+        }
+        state.previewIndex = Math.max(
+          0,
+          Math.min(state.previewIndex, state.previewSlides.length - 1),
+        );
+        await loadPreviewSlide();
+      }
+
+      async function loadPreviewSlide() {
+        const slide = state.previewSlides[state.previewIndex];
+        if (!slide) return;
+        const result = await state.bridge.apiGet(
+          `jobs/${state.previewJob}/slides/${slide.name}`,
+          { editable: "1" },
+        );
+        $("previewMeta").textContent = `${state.previewJob} · ${state.previewIndex + 1}/${state.previewSlides.length} · ${slide.name}`;
+        $("slideStage").innerHTML = result.data.svg || "";
+        attachSvgSelection();
+        state.serverAnnotations = result.data.annotations || [];
+        renderPreviewAnnotations();
+      }
+
+      function attachSvgSelection() {
+        state.selectedElement = "";
+        state.selectedElements = [];
+        $("selectedElement").value = "";
+        $("elementAttributes").textContent = "{}";
+        const svg = $("slideStage").querySelector("svg");
+        if (!svg) return;
+        svg.querySelectorAll("[id]").forEach((element) => {
+          element.style.cursor = "pointer";
+          element.addEventListener("click", (event) => {
+            event.stopPropagation();
+            selectElement(element.id, event.ctrlKey || event.metaKey || event.shiftKey);
+          });
+        });
+        attachMarqueeSelection(svg);
+      }
+
+      async function selectElement(elementId, additive) {
+        const svg = $("slideStage").querySelector("svg");
+        if (!svg || !elementId) return;
+        if (!additive) state.selectedElements = [];
+        if (state.selectedElements.includes(elementId)) {
+          if (additive) {
+            state.selectedElements = state.selectedElements.filter((id) => id !== elementId);
+          }
+        } else {
+          state.selectedElements.push(elementId);
+        }
+        svg.querySelectorAll(".selected").forEach((item) => {
+          item.classList.remove("selected");
+        });
+        for (const id of state.selectedElements) {
+          const node = svg.querySelector(`#${CSS.escape(id)}`);
+          if (node) node.classList.add("selected");
+        }
+        state.selectedElement = state.selectedElements[0] || "";
+        $("selectedElement").value = state.selectedElements.join(", ");
+        await loadElementAttributes();
+      }
+
+      async function loadElementAttributes() {
+        const slide = state.previewSlides[state.previewIndex];
+        if (!state.previewJob || !slide || !state.selectedElements.length) {
+          $("elementAttributes").textContent = "{}";
+          return;
+        }
+        if (state.selectedElements.length === 1) {
+          const result = await state.bridge.apiGet(
+            `jobs/${state.previewJob}/slides/${slide.name}/elements/${state.selectedElements[0]}`,
+          );
+          $("elementAttributes").textContent = JSON.stringify(result.data, null, 2);
+          return;
+        }
+        const result = await state.bridge.apiPost(
+          `jobs/${state.previewJob}/slides/${slide.name}/selection`,
+          { element_ids: state.selectedElements },
+        );
+        $("elementAttributes").textContent = JSON.stringify(result.data, null, 2);
+      }
+
+      function attachMarqueeSelection(svg) {
+        let start = null;
+        let box = null;
+        svg.addEventListener("pointerdown", (event) => {
+          if (!event.shiftKey || event.target !== svg) return;
+          const stage = $("slideStage");
+          const rect = stage.getBoundingClientRect();
+          start = { x: event.clientX - rect.left + stage.scrollLeft, y: event.clientY - rect.top + stage.scrollTop };
+          box = document.createElement("div");
+          box.className = "selection-box";
+          stage.appendChild(box);
+          event.preventDefault();
+        });
+        svg.addEventListener("pointermove", (event) => {
+          if (!start || !box) return;
+          const stage = $("slideStage");
+          const rect = stage.getBoundingClientRect();
+          const x = event.clientX - rect.left + stage.scrollLeft;
+          const y = event.clientY - rect.top + stage.scrollTop;
+          const left = Math.min(start.x, x);
+          const top = Math.min(start.y, y);
+          box.style.left = `${left}px`;
+          box.style.top = `${top}px`;
+          box.style.width = `${Math.abs(x - start.x)}px`;
+          box.style.height = `${Math.abs(y - start.y)}px`;
+        });
+        svg.addEventListener("pointerup", async () => {
+          if (!start || !box) return;
+          const boxRect = box.getBoundingClientRect();
+          const ids = [];
+          svg.querySelectorAll("[id]").forEach((element) => {
+            const rect = element.getBoundingClientRect();
+            const intersects =
+              rect.left <= boxRect.right &&
+              rect.right >= boxRect.left &&
+              rect.top <= boxRect.bottom &&
+              rect.bottom >= boxRect.top;
+            if (intersects) ids.push(element.id);
+          });
+          box.remove();
+          start = null;
+          box = null;
+          state.selectedElements = [];
+          for (const id of ids) await selectElement(id, true);
+        });
+      }
+
+      async function movePreview(delta) {
+        if (!state.previewSlides.length) return;
+        state.previewIndex = Math.max(
+          0,
+          Math.min(state.previewIndex + delta, state.previewSlides.length - 1),
+        );
+        await loadPreviewSlide();
+      }
+
+      async function movePreviewTo(index) {
+        if (!state.previewSlides.length) return;
+        state.previewIndex = Math.max(0, Math.min(index, state.previewSlides.length - 1));
+        await loadPreviewSlide();
+      }
+
+      function handlePreviewKeys(event) {
+        const tag = (event.target && event.target.tagName) || "";
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+        if (!state.previewJob) return;
+        if (event.key === "ArrowLeft") movePreview(-1);
+        if (event.key === "ArrowRight") movePreview(1);
+        if (event.key === "Home") movePreviewTo(0);
+        if (event.key === "End") movePreviewTo(state.previewSlides.length - 1);
+      }
+
+
+      async function addPreviewAnnotation() {
+        const slide = state.previewSlides[state.previewIndex];
+        if (!state.previewJob || !slide || !state.selectedElement) return;
+        const annotation = $("annotationText").value.trim();
+        if (!annotation) return;
+        state.pendingAnnotations.push({
+          slide: slide.name,
+          element_id: state.selectedElement,
+          annotation,
+          preview: "pending",
+        });
+        $("annotationText").value = "";
+        renderPreviewAnnotations();
+      }
+
+      async function submitAnnotations() {
+        for (const item of state.pendingAnnotations) {
+          await state.bridge.apiPost(
+            `jobs/${state.previewJob}/slides/${item.slide}/annotations`,
+            { element_id: item.element_id, annotation: item.annotation },
+          );
+        }
+        state.pendingAnnotations = [];
+        $("previewMeta").textContent = `${t("annotations_saved")} · ${state.previewJob}`;
+        await loadPreviewSlide();
+      }
+
+      function renderPreviewAnnotations() {
+        const root = $("annotationList");
+        const currentSlide = state.previewSlides[state.previewIndex];
+        const pending = state.pendingAnnotations.filter(
+          (item) => currentSlide && item.slide === currentSlide.name,
+        );
+        const annotations = [...state.serverAnnotations, ...pending];
+        root.innerHTML = "";
+        if (!annotations.length) {
+          root.innerHTML = `<div class="subtle">${t("no_annotations")}</div>`;
+          return;
+        }
+        for (const item of annotations) {
+          const row = document.createElement("div");
+          row.className = "resource tiny";
+          row.innerHTML = `
+            <div><b>${escapeHtml(item.element_id)}</b></div>
+            <div>${escapeHtml(item.annotation)}</div>
+            <div class="subtle">${escapeHtml(item.preview || "")}</div>
+            ${
+              item.preview === "pending"
+                ? ""
+                : `<button class="secondary" data-delete-annotation="${escapeHtml(item.element_id)}">Delete</button>`
+            }
+          `;
+          root.appendChild(row);
+        }
+        root.querySelectorAll("[data-delete-annotation]").forEach((button) => {
+          button.addEventListener("click", () =>
+            deleteAnnotation(button.dataset.deleteAnnotation || ""),
+          );
+        });
+      }
+
+      async function deleteAnnotation(elementId) {
+        const slide = state.previewSlides[state.previewIndex];
+        if (!state.previewJob || !slide || !elementId) return;
+        if (state.bridge.apiDelete) {
+          await state.bridge.apiDelete(
+            `jobs/${state.previewJob}/slides/${slide.name}/annotations/${elementId}`,
+          );
+        }
+        await loadPreviewSlide();
+      }
+
+      async function exitPreview() {
+        if (state.previewTimer) clearInterval(state.previewTimer);
+        if (state.previewJob) {
+          await state.bridge.apiPost(`jobs/${state.previewJob}/preview/exit`, {});
+        }
+        state.previewTimer = null;
+        state.previewJob = "";
+        state.previewSlides = [];
+        state.selectedElements = [];
+        $("slideStage").innerHTML = "";
+        $("annotationList").innerHTML = "";
+        $("elementAttributes").textContent = "{}";
+        $("previewMeta").textContent = t("preview_closed");
+      }
+
+      function togglePreviewLang() {
+        state.lang = state.lang === "zh" ? "en" : "zh";
+        localStorage.setItem("pptMasterLang", state.lang);
+        $("previewMeta").textContent = t("lang_switched");
+      }
+
+      function t(key) {
+        const dict = {
+          zh: {
+            preview_empty: "生成中，尚无 SVG 页面",
+            annotations_saved: "批注已保存。点击 Apply Annotations 重新导出",
+            no_annotations: "暂无批注",
+            preview_closed: "预览已退出",
+            lang_switched: "预览语言已切换",
+          },
+          en: {
+            preview_empty: "Generating; no SVG slides yet",
+            annotations_saved: "Annotations saved. Click Apply Annotations to re-export",
+            no_annotations: "No annotations",
+            preview_closed: "Preview closed",
+            lang_switched: "Preview language switched",
+          },
+        };
+        return (dict[state.lang] || dict.zh)[key] || key;
+      }
+
+      function renderConfirmations(job) {
+        const items =
+          (job.confirmation && job.confirmation.eight_confirmations) || [];
+        if (!items.length) return "";
+        const list = items
+          .map(
+            (item) =>
+              `<li><b>${escapeHtml(item.label || item.key)}</b>: ${escapeHtml(
+                item.recommendation || "",
+              )}</li>`,
+          )
+          .join("");
+        return `<div class="confirmation tiny"><div class="subtle">Eight Confirmations</div><ul>${list}</ul></div>`;
+      }
+
+      async function refreshResources() {
+        $("resources").innerHTML = '<div class="subtle">Refreshing...</div>';
+        await state.bridge.apiPost("resources/refresh", {});
+        await loadAll();
+      }
+
+      async function verifyResources() {
+        const result = await state.bridge.apiPost("resources/verify", {});
+        $("specViewer").textContent = JSON.stringify(result.data, null, 2);
+        await loadAll();
+      }
+
+      async function loadTemplates() {
+        const result = await state.bridge.apiGet("templates");
+        $("specViewer").textContent = JSON.stringify(result.data, null, 2);
+        renderTemplatePicker(result.data);
+      }
+
+      function renderTemplatePicker(data) {
+        const root = $("templateList");
+        const layouts = (data && data.layouts) || [];
+        if (!layouts.length) {
+          root.innerHTML = '<div class="subtle">No layout templates found.</div>';
+          return;
+        }
+        root.innerHTML = "";
+        for (const item of layouts.filter((entry) => entry.type === "svg").slice(0, 24)) {
+          const row = document.createElement("div");
+          row.className = "resource tiny";
+          row.innerHTML = `
+            <div><b>${escapeHtml(item.name)}</b></div>
+            <div class="subtle">${escapeHtml(item.source)} · ${escapeHtml(item.display_path || item.relative_path)}</div>
+            <button class="secondary" data-template-path="${escapeHtml(item.absolute_path)}">Use Path</button>
+          `;
+          root.appendChild(row);
+        }
+        root.querySelectorAll("[data-template-path]").forEach((button) => {
+          button.addEventListener("click", () => {
+            $("templatePath").value = button.dataset.templatePath || "";
+          });
+        });
+      }
+
+      function renderResources(resources) {
+        const root = $("resources");
+        if (!resources || !resources.manifest_loaded) {
+          root.innerHTML =
+            '<div class="subtle">No manifest loaded. Configure resource_manifest_url, then refresh.</div>';
+          return;
+        }
+        if (!resources.packs.length) {
+          root.innerHTML = '<div class="subtle">Manifest has no packs.</div>';
+          return;
+        }
+        root.innerHTML = "";
+        for (const pack of resources.packs) {
+          const item = document.createElement("div");
+          item.className = "resource tiny";
+          const action = pack.installed
+            ? ""
+            : `<button data-resource="${escapeHtml(pack.name)}">Download</button>`;
+          item.innerHTML = `
+            <div><b>${escapeHtml(pack.name)}</b> - ${
+              pack.installed ? "installed" : "missing"
+            }</div>
+            <div class="subtle">${escapeHtml((pack.provides || []).join(", "))}</div>
+            <div class="row" style="margin-top: 8px">${action}</div>
+          `;
+          root.appendChild(item);
+        }
+        for (const capability of resources.capabilities || []) {
+          const item = document.createElement("div");
+          item.className = "resource tiny";
+          item.innerHTML = `
+            <div><b>${escapeHtml(capability.name)}</b> - degraded</div>
+            <div class="subtle">${escapeHtml(capability.message)}</div>
+          `;
+          root.appendChild(item);
+        }
+        root.querySelectorAll("[data-resource]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await state.bridge.apiPost(
+              `resources/download/${button.dataset.resource}`,
+              {},
+            );
+            await loadAll();
+          });
+        });
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      init().catch((error) => {
+        $("runtime").textContent = String(error);
+      });
+    </script>
+  </body>
+</html>
